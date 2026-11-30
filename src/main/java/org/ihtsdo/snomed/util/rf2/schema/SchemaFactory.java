@@ -23,6 +23,10 @@ public class SchemaFactory {
 	private static final String NO_MATCH_PREFIX = "Input file not RF2, ";
 	private static final Logger LOGGER = LoggerFactory.getLogger(SchemaFactory.class);
 
+	// Release package type tag that the current file naming convention adds directly after the content type,
+	// e.g. sct2_ConceptEdition_Full_INT_20270701.txt and der2_RefsetEdition_SimpleFull_INT_20261001.txt
+	private static final List<String> PACKAGE_TYPE_TAGS = List.of("Edition", "Extension", "Derivative");
+
 	private static final Pattern OWL_REFSET_PATTERN = Pattern.compile("^.*(OWLExpression|OWLAxiom|OWLOntology)+(Delta|Snapshot|Full)$");
 
 	public TableSchema createSchemaBean(String filename) throws FileRecognitionException {
@@ -41,12 +45,13 @@ public class SchemaFactory {
 			if (nameParts.length == 5) {
 				// Ignore leading "x" (for a beta release) if present
 				String fileType = nameParts[0].startsWith("x") ? nameParts[0].substring(1) : nameParts[0];
-				String contentTypeString = nameParts[1];
+				// The table name keeps the tag; only the content type used to choose the schema drops it
+				String contentTypeString = withoutPackageTypeTag(nameParts[1]);
 				ComponentType componentType = ComponentType.lookup(contentTypeString);
 
 				boolean relFile = fileType.equals(REL_2);
 				boolean effectiveTimeMandatory = !relFile;
-				boolean isOwlRefset = isOwlRefsetFile(nameParts[1], nameParts[2]);
+				boolean isOwlRefset = isOwlRefsetFile(contentTypeString, nameParts[2]);
 				DataType sctidType;
 				if (relFile) {
 					sctidType = DataType.SCTID_OR_UUID;
@@ -153,6 +158,19 @@ public class SchemaFactory {
 			LOGGER.info(NO_MATCH_PREFIX + "incorrect file extension: {}", filename);
 		}
 		return schema;
+	}
+
+	/**
+	 * @return the content type without a trailing release package type tag, e.g. {@code cRefset} for {@code cRefsetEdition}
+	 * and {@code Concept} for {@code ConceptExtension}; unchanged when there is no tag
+	 */
+	static String withoutPackageTypeTag(String contentType) {
+		for (String tag : PACKAGE_TYPE_TAGS) {
+			if (contentType.length() > tag.length() && contentType.endsWith(tag)) {
+				return contentType.substring(0, contentType.length() - tag.length());
+			}
+		}
+		return contentType;
 	}
 
 	private boolean isOwlRefsetFile(String contentType, String contentSubType) {

@@ -654,4 +654,63 @@ public class SchemaFactoryTest {
 		assertTrue(fields.get(5).isMandatory());
 	}
 
+	@Test
+	public void testCreateSchemaBeanForRefsetsWithPackageTypeTag() throws Exception {
+		TableSchema simple = schemaFactory.createSchemaBean("der2_RefsetEdition_SimpleFull_INT_20261001.txt");
+		assertEquals(ComponentType.REFSET, simple.getComponentType());
+		assertEquals("der2_RefsetEdition_SimpleFull_INT_20261001", simple.getTableName());
+		assertEquals(6, simple.getFields().size());
+
+		TableSchema individualSimple = schemaFactory.createSchemaBean("der2_RefsetExtension_163381000267102SimpleFull_KR1000267_20261215.txt");
+		assertEquals(ComponentType.REFSET, individualSimple.getComponentType());
+		assertEquals(6, individualSimple.getFields().size());
+
+		TableSchema association = schemaFactory.createSchemaBean("der2_cRefsetEdition_AssociationSnapshot_INT_20270701.txt");
+		assertEquals(ComponentType.REFSET, association.getComponentType());
+		assertEquals(7, association.getFields().size());
+		assertEquals(DataType.SCTID, association.getFields().get(6).getType());
+
+		TableSchema mrcm = schemaFactory.createSchemaBean("xder2_cissccRefsetDerivative_MRCMAttributeDomainDelta_INT_20270701.txt");
+		assertEquals(12, mrcm.getFields().size());
+		assertEquals(DataType.INTEGER, mrcm.getFields().get(7).getType());
+	}
+
+	@Test
+	public void testCreateSchemaBeanForRelFilesWithPackageTypeTag() throws Exception {
+		TableSchema owl = schemaFactory.createSchemaBean("rel2_sRefsetEdition_OWLExpressionDelta_INT_20270701.txt");
+		assertEquals(ComponentType.REFSET, owl.getComponentType());
+		assertEquals("sct2_sRefsetEdition_OWLExpressionDelta_INT_20270701", owl.getTableName());
+
+		TableSchema association = schemaFactory.createSchemaBean("rel2_cRefsetEdition_AssociationDelta_INT_20270701.txt");
+		assertEquals("der2_cRefsetEdition_AssociationDelta_INT_20270701", association.getTableName());
+		assertEquals(DataType.SCTID_OR_UUID, association.getFields().get(6).getType());
+	}
+
+	@Test
+	public void testCreateSchemaBeanForCoreComponentsWithPackageTypeTag() throws Exception {
+		TableSchema concept = schemaFactory.createSchemaBean("sct2_ConceptEdition_Full_INT_20270701.txt");
+		assertEquals(ComponentType.CONCEPT, concept.getComponentType());
+		assertEquals("sct2_ConceptEdition_Full_INT_20270701", concept.getTableName());
+		assertEquals(5, concept.getFields().size());
+
+		assertEquals(ComponentType.DESCRIPTION, schemaFactory.createSchemaBean("xsct2_DescriptionExtension_Delta-en_BE1000172_20270701.txt").getComponentType());
+		assertEquals(ComponentType.RELATIONSHIP_CONCRETE_VALUES, schemaFactory.createSchemaBean("sct2_RelationshipConcreteValuesEdition_Full_INT_20270701.txt").getComponentType());
+		assertEquals(ComponentType.IDENTIFIER, schemaFactory.createSchemaBean("sct2_IdentifierDerivative_Snapshot_INT_20270701.txt").getComponentType());
+	}
+
+	@Test
+	public void testWithoutPackageTypeTag() {
+		assertEquals("cRefset", SchemaFactory.withoutPackageTypeTag("cRefsetEdition"));
+		assertEquals("Refset", SchemaFactory.withoutPackageTypeTag("RefsetDerivative"));
+		assertEquals("Concept", SchemaFactory.withoutPackageTypeTag("ConceptExtension"));
+		assertEquals("cRefset", SchemaFactory.withoutPackageTypeTag("cRefset"));
+		assertEquals("Edition", SchemaFactory.withoutPackageTypeTag("Edition"));
+	}
+
+	@Test
+	public void testUnknownPackageTypeTagIsNotRecognised() throws Exception {
+		assertNull(schemaFactory.createSchemaBean("sct2_ConceptRelease_Full_INT_20270701.txt"));
+		assertNull(schemaFactory.createSchemaBean("der2_cRefsetRelease_AssociationSnapshot_INT_20270701.txt"));
+	}
+
 }
